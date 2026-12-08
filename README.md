@@ -16,19 +16,23 @@ Who does what, and in which order: see [`TEAM_PLAN.md`](TEAM_PLAN.md).
 | 1. Repo, dataset, EDA | Jay Bhagat | ✅ done |
 | 2. Preprocessing, feature engineering, PCA / clustering | Ronak Soni | ✅ done |
 | 3. Models, tuning, evaluation | Yug Sahani | ✅ done |
-| 4. Streamlit app, packaging | Swapnil Ganguly | ⏳ next |
-| 5. Report | Everyone | ⏳ |
+| 4. Streamlit app, packaging | Swapnil Ganguly | ✅ done |
+| 5. Report | Everyone | ⏳ next |
 
 ## Repository structure
 
 ```
 breast-tumour-diagnosis-ml/
+├── .streamlit/config.toml    app colours (read when the app is started from the repo root)
 ├── app/                      Streamlit app (Task 4)
+│   ├── app.py                entry point: page menu + start-up model check
+│   ├── common.py             cached loading, prediction, threshold, explanations, input checks
+│   └── views/                one file per page: overview, predict, batch, insights, explorer
 ├── data/
 │   ├── README.md             dataset source, licence, columns
 │   ├── raw/                  wdbc.csv + download_log.json
 │   └── processed/            frozen train.csv / test.csv
-├── models/                   saved pipeline + metadata (Task 3)
+├── models/                   final_model.joblib (full pipeline) + model_metadata.json (Task 3)
 ├── notebooks/
 │   ├── 01_eda.ipynb          problem formulation + EDA (Task 1)
 │   ├── 02_preprocessing.ipynb preprocessing, feature selection, PCA/SVD, K-Means/GMM (Task 2)
@@ -48,16 +52,28 @@ breast-tumour-diagnosis-ml/
 
 ## Setup
 
-Requires Python 3.10–3.12.
+Requires **Python 3.12, 3.13 or 3.14** (tested on Python 3.14.7 and 3.14.10). The package versions are pinned in `requirements.txt` to the ones the model was saved with (scikit-learn 1.9.1 needs Python ≥ 3.11, numpy 2.5 needs Python ≥ 3.12).
 
-```bash
+**Windows (PowerShell)**
+```powershell
 git clone https://github.com/jaybhagat1804/breast-tumour-diagnosis-ml.git
 cd breast-tumour-diagnosis-ml
 python -m venv .venv
-# Windows:        .venv\Scripts\activate
-# macOS / Linux:  source .venv/bin/activate
-pip install -r requirements.txt
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
+If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+**macOS / Linux**
+```bash
+git clone https://github.com/jaybhagat1804/breast-tumour-diagnosis-ml.git
+cd breast-tumour-diagnosis-ml
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+The commands use `python -m pip` / `python -m streamlit` rather than `pip` / `streamlit`: this works even where Windows Smart App Control blocks the small `.exe` launchers inside the virtual environment.
 
 ## Data
 
@@ -72,27 +88,36 @@ Details: [`data/README.md`](data/README.md).
 ## Notebooks
 
 ```bash
-jupyter notebook
+python -m jupyter notebook
 ```
 
 Run them in order: `01_eda` → `02_preprocessing` → `03_modeling`. Each one starts with a cell that finds the project root, so open them from the `notebooks/` folder.
 
 ## Run the app
 
-*Added in Task 4.*
-
-## Task 1 push (Jay, first time only)
-
-From the project folder, after `python -m src.data` and re-running `01_eda.ipynb`:
+From the repository root, with the virtual environment active:
 
 ```bash
-git init
-git add .
-git commit -m "Task 1 (Jay Bhagat): repo setup, data pipeline, frozen split, EDA"
-git branch -M main
-git remote add origin https://github.com/jaybhagat1804/breast-tumour-diagnosis-ml.git
-git push -u origin main
+python -m streamlit run app/app.py
 ```
+
+The app opens at http://localhost:8501 (if the terminal asks for an email address, just press Enter). Stop it with **Ctrl + C**.
+
+| Page | What it does |
+|---|---|
+| 🏠 Overview | Problem, key results, how the model works, how to read a prediction, dataset, limitations |
+| 🔍 Predict one case | 30 inputs (or a real test-set case), probability of malignancy, decision at the tuned threshold (0.31), "uncertain, needs review" warning for probabilities 0.15–0.70, and a per-feature explanation |
+| 📄 Batch prediction (CSV) | Template download, CSV upload with input checks, predictions for every row, scoring when true labels are included, results download |
+| 📊 Model insights | Comparison of all candidate models, test-set results at both thresholds, threshold choice, model weights, key preprocessing / PCA / clustering figures |
+| 🧭 Data explorer | Per-feature histograms by class, two-feature scatter plot, dataset overview |
+
+**Quick demo:** on *Predict one case* choose **test case #16**. This is the one cancer the model misses (P = 0.28), and the app flags it as *uncertain*. On *Batch prediction*, click **Use the 114-case test set**: recall 41/42, and all 6 errors fall in the uncertain band.
+
+The app reads the model, metadata, data and figures from this repository, so it must be started from the repository root.
+
+## Results in one place
+
+Each task wrote a one-page summary for the report: [`eda_summary.md`](reports/eda_summary.md), [`preprocessing_summary.md`](reports/preprocessing_summary.md), [`modeling_summary.md`](reports/modeling_summary.md), [`app_summary.md`](reports/app_summary.md).
 
 ## Dataset citation
 

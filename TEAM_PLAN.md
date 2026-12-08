@@ -162,6 +162,8 @@ Handing over to Ronak: the summary table at the end of the notebook (section 10)
 
 ## Task 4: Swapnil Ganguly · Streamlit app, README, requirements, run test
 
+**Status: ✅ done (Swapnil).** Results: `reports/app_summary.md`, screenshots `reports/figures/app_*.png`. Run: `python -m streamlit run app/app.py`. Requirements pinned; Python 3.12–3.14.
+
 **Depends on:** Task 3 (`models/final_model.joblib`, `models/model_metadata.json`, `reports/model_comparison.csv`, `reports/test_metrics.json`, figures).
 **Rubric:** Streamlit Application and Demonstration (3 marks).
 
