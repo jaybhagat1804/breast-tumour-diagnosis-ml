@@ -14,8 +14,8 @@ Who does what, and in which order: see [`TEAM_PLAN.md`](TEAM_PLAN.md).
 | Task | Owner | Status |
 |---|---|---|
 | 1. Repo, dataset, EDA | Jay Bhagat | ✅ done |
-| 2. Preprocessing, feature engineering, PCA / clustering | Ronak Soni | ⏳ next |
-| 3. Models, tuning, evaluation | Yug Sahani | ⏳ |
+| 2. Preprocessing, feature engineering, PCA / clustering | Ronak Soni | ✅ done |
+| 3. Models, tuning, evaluation | Yug Sahani | ⏳ next |
 | 4. Streamlit app, packaging | Swapnil Ganguly | ⏳ |
 | 5. Report | Everyone | ⏳ |
 
@@ -30,13 +30,16 @@ breast-tumour-diagnosis-ml/
 │   └── processed/            frozen train.csv / test.csv
 ├── models/                   saved pipeline + metadata (Task 3)
 ├── notebooks/
-│   └── 01_eda.ipynb          problem formulation + EDA (Task 1)
+│   ├── 01_eda.ipynb          problem formulation + EDA (Task 1)
+│   └── 02_preprocessing.ipynb preprocessing, feature selection, PCA/SVD, K-Means/GMM (Task 2)
 ├── reports/
 │   ├── figures/              all figures used in the report
-│   └── eda_summary.md        per-task summaries for the report
+│   ├── *_comparison.csv      cross-validation result tables
+│   └── *_summary.md          per-task summaries for the report
 ├── src/
-│   ├── config.py             shared paths and constants (seed, CV folds, feature names)
-│   └── data.py               download, check, split, load helpers
+│   ├── config.py             shared paths and constants (seed, CV folds, features, chosen preprocessing)
+│   ├── data.py               download, check, split, load helpers
+│   └── preprocessing.py      build_preprocessor(variant): all preprocessing pipelines
 ├── requirements.txt
 └── TEAM_PLAN.md
 ```
@@ -46,7 +49,7 @@ breast-tumour-diagnosis-ml/
 Requires Python 3.10–3.12.
 
 ```bash
-git clone https://github.com/<jay-username>/breast-tumour-diagnosis-ml.git
+git clone https://github.com/jaybhagat1804/breast-tumour-diagnosis-ml.git
 cd breast-tumour-diagnosis-ml
 python -m venv .venv
 # Windows:        .venv\Scripts\activate
@@ -85,7 +88,7 @@ git init
 git add .
 git commit -m "Task 1 (Jay Bhagat): repo setup, data pipeline, frozen split, EDA"
 git branch -M main
-git remote add origin https://github.com/<jay-username>/breast-tumour-diagnosis-ml.git
+git remote add origin https://github.com/jaybhagat1804/breast-tumour-diagnosis-ml.git
 git push -u origin main
 ```
 

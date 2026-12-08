@@ -37,7 +37,7 @@ The tasks run **strictly in order**: each one needs the files the previous one p
 
 **Every member, on their own laptop:**
 ```bash
-git clone https://github.com/<jay-username>/breast-tumour-diagnosis-ml.git
+git clone https://github.com/jaybhagat1804/breast-tumour-diagnosis-ml.git
 cd breast-tumour-diagnosis-ml
 git config user.name  "Your Name"            # your own name, so the commits show who did what
 git config user.email "you@example.com"      # the email of your GitHub account
@@ -69,7 +69,7 @@ Open a chat with Claude, attach `TEAM_PLAN.md` and the `reports/*_summary.md` fi
 
 ## Task 1: Jay Bhagat · Repo setup, dataset, problem formulation, EDA
 
-**Status: code ready, Jay to run it and push.**
+**Status: ✅ done (pushed by Jay).**
 
 What's included:
 * Repository structure, `README.md`, `.gitignore`, `requirements.txt`, this plan
@@ -90,6 +90,8 @@ Handing over to Ronak: the summary table at the end of the notebook (section 10)
 
 ## Task 2: Ronak Soni · Preprocessing, feature engineering, dimensionality reduction, clustering
 
+**Status: ✅ done (pushed by Ronak).** Results: `reports/preprocessing_summary.md`.
+
 **Depends on:** Task 1 (`data/processed/*.csv`, EDA findings).
 **Rubric:** Preprocessing and Feature Engineering (2 marks), plus the PCA/SVD and K-Means/GMM part of the model experiments.
 
@@ -108,7 +110,7 @@ Handing over to Ronak: the summary table at the end of the notebook (section 10)
   4. **Feature engineering (optional, keep only if CV improves)**: e.g. `worst / mean` ratios (how far the largest cells exceed the average). Explain the result either way.
   5. **PCA / SVD**: explained-variance curve; number of components for 90 / 95 / 99% variance; 2-D PCA scatter coloured by class; the top loadings of PC1 and PC2 (what they mean physically). Note that PCA is the SVD of the centred data matrix (`TruncatedSVD` gives the same result on centred data).
   6. **K-Means (k = 2) and GMM** on the preprocessed training data: choose GMM components with BIC (1–6); compare clusters with the true labels (adjusted Rand index, cluster-vs-class table). Explain how this supports the supervised task: how naturally separable the classes are. These methods do not replace the classifier.
-  7. All figures saved as `reports/figures/07_*` to `09_*`.
+  7. All figures saved as `reports/figures/07_*` to `12_*`.
 * Add `DEFAULT_PREPROCESSOR = "<chosen variant>"` to `src/config.py`.
 * `reports/preprocessing_summary.md`: decisions, CV table, PCA/clustering findings, figure list.
 
@@ -121,13 +123,20 @@ Handing over to Ronak: the summary table at the end of the notebook (section 10)
 **Depends on:** Task 2 (`src/preprocessing.py`, `DEFAULT_PREPROCESSOR`).
 **Rubric:** Variety of Models and Experimental Analysis (3 marks).
 
+**Notes from Task 2 (read `reports/preprocessing_summary.md` first):**
+* Use the preprocessing chosen per model family: `build_preprocessor(C.PREPROCESSOR_FOR["lda"])`, etc. That means `power` for LR and SVC, `l1_select` for LDA and Naive Bayes, and `none` for trees.
+* scikit-learn 1.9 deprecates `penalty=`. Write L1 as `LogisticRegression(l1_ratio=1, solver="liblinear")` and L2 as the default (`l1_ratio=0`).
+* With default settings, LR and SVC already reach CV recall ≈ 0.95 and F1 ≈ 0.96–0.97. Most remaining errors are ~34 atypical cases (benign-looking malignant tumours), so `class_weight="balanced"` and the threshold tuning are where recall can still improve.
+* Task 2 used stratified 5-fold CV **repeated 5 times** for stable comparisons. Use plain 5-fold inside `GridSearchCV` (faster), and the repeated version for the final comparison table if time allows.
+* Your figures start at number **13**.
+
 **Create:** `src/models.py` (model + parameter-grid definitions), `notebooks/03_modeling.ipynb`, and the saved model.
 
 1. **Validation:** `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` on the training set only, with `GridSearchCV` or `RandomizedSearchCV`. Each model is a `Pipeline(preprocessor → model)`.
 2. **Scoring:** recall, precision, F1, **F2** (`make_scorer(fbeta_score, beta=2)`), ROC-AUC, PR-AUC (`average_precision`), accuracy. **Select on F2** (recall counts twice as much as precision, so the "everything malignant" model cannot win); break ties with ROC-AUC.
 3. **Models, every one required by the brief:**
    * `DummyClassifier` (majority class): the baseline to beat
-   * Logistic Regression **L2** and **L1** (`C`, `class_weight` none / balanced)
+   * Logistic Regression **L2** and **L1** (`C`, `class_weight` none / balanced; L1 = `l1_ratio=1, solver="liblinear"`)
    * Gaussian **Naive Bayes** (`var_smoothing`); also try it on PCA inputs
    * **LDA** (`solver="lsqr"`, `shrinkage` none / "auto")
    * **Decision Tree** (`max_depth`, `min_samples_leaf`, `criterion`, `class_weight`)
@@ -135,11 +144,11 @@ Handing over to Ronak: the summary table at the end of the notebook (section 10)
    * **Gradient Boosting** (`n_estimators`, `learning_rate`, `max_depth`, `subsample`)
    * **SVC**, linear and RBF kernels (`C`, `gamma`, `class_weight`, `probability=True`)
    * at least two models on the `"pca"` preprocessing variant, to show whether PCA helps
-4. **Consolidated comparison table** → `reports/model_comparison.csv`: model, preprocessing, best hyper-parameters, CV mean ± std of every metric, fit time, and **one line of observation per model**. Add a bar chart with error bars (`reports/figures/10_model_comparison.png`).
+4. **Consolidated comparison table** → `reports/model_comparison.csv`: model, preprocessing, best hyper-parameters, CV mean ± std of every metric, fit time, and **one line of observation per model**. Add a bar chart with error bars (`reports/figures/13_model_comparison.png`).
 5. **Choose the final model from the CV evidence** and explain why, not only which score was highest. If two models are within one standard deviation, prefer the simpler or more interpretable one.
 6. **Decision threshold:** use out-of-fold probabilities (`cross_val_predict(..., method="predict_proba")`) on the training set to pick the threshold that gives recall ≥ 0.98 with the best precision (or maximises F2). Record it.
-7. **Final test evaluation, done once:** confusion matrix, accuracy, precision, recall, F1, ROC-AUC, PR-AUC, ROC and PR curves, at the 0.5 threshold **and** at the tuned threshold. Look at the false negatives one by one. Save `reports/test_metrics.json` and figures `11_*` to `13_*`.
-8. **Interpretation:** coefficients (if linear) and/or permutation importance (`reports/figures/14_feature_importance.png`); note that correlated features share importance.
+7. **Final test evaluation, done once:** confusion matrix, accuracy, precision, recall, F1, ROC-AUC, PR-AUC, ROC and PR curves, at the 0.5 threshold **and** at the tuned threshold. Look at the false negatives one by one. Save `reports/test_metrics.json` and figures `14_*` to `16_*`.
+8. **Interpretation:** coefficients (if linear) and/or permutation importance (`reports/figures/17_feature_importance.png`); note that correlated features share importance.
 9. **Save for the app:**
    * `models/final_model.joblib`: the full fitted `Pipeline` (preprocessing + model)
    * `models/model_metadata.json`: model name, best parameters, threshold, feature order (`C.FEATURES`), CV metrics, test metrics, **scikit-learn version**, training date
@@ -164,7 +173,8 @@ Handing over to Ronak: the summary table at the end of the notebook (section 10)
   * output ✔: predicted class, **probability of malignancy**, the threshold used, a probability bar, and a note when the case is close to the threshold
 * **Model insights page** ✔: model-comparison table and chart, confusion matrix, ROC/PR curves, feature importance (read from `reports/`).
 * **Data explorer page**: class balance and an interactive histogram of any feature by class.
-* Load the model once with `@st.cache_resource` + `joblib.load`; check the feature order against the metadata.
+* Load the model once with `@st.cache_resource` + `joblib.load`; check the feature order against the metadata. The saved pipeline uses classes from `src/preprocessing.py`, so run the app from the repository root and add the root folder to `sys.path` at the top of `app.py`.
+* For uncertain cases (probability near the threshold), show a clear "uncertain, needs further review" message. Task 2 found that most errors come from a small group of atypical cases.
 * Use the team colours (benign blue, malignant orange).
 
 Also:

@@ -54,3 +54,17 @@ CLASS_NAMES = {0: "benign", 1: "malignant"}
 RANDOM_STATE = 42
 TEST_SIZE = 0.20      # frozen, stratified hold-out test set (114 rows)
 CV_FOLDS = 5          # stratified k-fold on the training set for all model selection
+
+# ---------------------------------------------------------------- preprocessing (Task 2 decisions)
+# Evidence: notebooks/02_preprocessing.ipynb, reports/preprocessing_summary.md
+# Use with: build_preprocessor(PREPROCESSOR_FOR["lda"]) from src.preprocessing
+DEFAULT_PREPROCESSOR = "power"        # Yeo-Johnson PowerTransformer (de-skews + standardises)
+PREPROCESSOR_FOR = {
+    "logistic_regression": "power",   # all 30 features; regularisation handles redundancy
+    "svc": "power",
+    "lda": "l1_select",               # L1 selection: recall 0.913 -> 0.936 in CV
+    "naive_bayes": "l1_select",       # L1 selection: F1 +0.016 in CV
+    "decision_tree": "none",          # trees need no scaling
+    "random_forest": "none",          # ("ratios" gave a small +0.006 F1, optional)
+    "gradient_boosting": "none",
+}
