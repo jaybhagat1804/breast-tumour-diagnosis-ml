@@ -15,8 +15,8 @@ Who does what, and in which order: see [`TEAM_PLAN.md`](TEAM_PLAN.md).
 |---|---|---|
 | 1. Repo, dataset, EDA | Jay Bhagat | ✅ done |
 | 2. Preprocessing, feature engineering, PCA / clustering | Ronak Soni | ✅ done |
-| 3. Models, tuning, evaluation | Yug Sahani | ⏳ next |
-| 4. Streamlit app, packaging | Swapnil Ganguly | ⏳ |
+| 3. Models, tuning, evaluation | Yug Sahani | ✅ done |
+| 4. Streamlit app, packaging | Swapnil Ganguly | ⏳ next |
 | 5. Report | Everyone | ⏳ |
 
 ## Repository structure
@@ -31,7 +31,8 @@ breast-tumour-diagnosis-ml/
 ├── models/                   saved pipeline + metadata (Task 3)
 ├── notebooks/
 │   ├── 01_eda.ipynb          problem formulation + EDA (Task 1)
-│   └── 02_preprocessing.ipynb preprocessing, feature selection, PCA/SVD, K-Means/GMM (Task 2)
+│   ├── 02_preprocessing.ipynb preprocessing, feature selection, PCA/SVD, K-Means/GMM (Task 2)
+│   └── 03_modeling.ipynb     model comparison, tuning, threshold, test evaluation (Task 3)
 ├── reports/
 │   ├── figures/              all figures used in the report
 │   ├── *_comparison.csv      cross-validation result tables
@@ -39,7 +40,8 @@ breast-tumour-diagnosis-ml/
 ├── src/
 │   ├── config.py             shared paths and constants (seed, CV folds, features, chosen preprocessing)
 │   ├── data.py               download, check, split, load helpers
-│   └── preprocessing.py      build_preprocessor(variant): all preprocessing pipelines
+│   ├── preprocessing.py      build_preprocessor(variant): all preprocessing pipelines
+│   └── models.py             candidate models + hyper-parameter grids (Task 3)
 ├── requirements.txt
 └── TEAM_PLAN.md
 ```

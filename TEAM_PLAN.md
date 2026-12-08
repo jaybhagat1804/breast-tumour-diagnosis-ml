@@ -120,6 +120,8 @@ Handing over to Ronak: the summary table at the end of the notebook (section 10)
 
 ## Task 3: Yug Sahani · Model experiments, tuning, evaluation, saved model
 
+**Status: ✅ done (Yug).** Results: `reports/modeling_summary.md`. Final model: L1 logistic regression (`C=0.3`, balanced), threshold 0.31; test recall 0.976 (41/42).
+
 **Depends on:** Task 2 (`src/preprocessing.py`, `DEFAULT_PREPROCESSOR`).
 **Rubric:** Variety of Models and Experimental Analysis (3 marks).
 
@@ -162,6 +164,11 @@ Handing over to Ronak: the summary table at the end of the notebook (section 10)
 
 **Depends on:** Task 3 (`models/final_model.joblib`, `models/model_metadata.json`, `reports/model_comparison.csv`, `reports/test_metrics.json`, figures).
 **Rubric:** Streamlit Application and Demonstration (3 marks).
+
+**Notes from Task 3 (read the hand-off section of `reports/modeling_summary.md` first):**
+* `predict()` uses 0.5. Classify with `proba >= metadata["threshold"]` (0.31), and show the "uncertain, needs further review" message when `metadata["uncertain_band"][0] <= proba < metadata["uncertain_band"][1]` (0.15 to 0.70; this band holds 87% of the out-of-fold errors).
+* The model was saved with **scikit-learn 1.9.1** (Python 3.14). scikit-learn 1.9.1 has no wheels for Python 3.10, so pin `scikit-learn==1.9.1` and change the README's Python note to 3.12+ (or whichever version you test the fresh clone on).
+* Insight-page material: figures 13 (comparison), 15 (confusion matrices), 16 (ROC/PR), 17 (importance), plus `reports/model_comparison.csv` and `reports/test_metrics.json`.
 
 **Create:** `app/app.py` (plus `app/utils.py` if useful). The brief requires every item marked ✔.
 

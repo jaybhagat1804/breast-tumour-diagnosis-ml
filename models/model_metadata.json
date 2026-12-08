@@ -1,0 +1,153 @@
+{
+  "model_name": "Logistic Regression L1",
+  "model_key": "lr_l1",
+  "estimator_class": "LogisticRegression",
+  "preprocessing": "power",
+  "best_params": {
+    "C": 0.3,
+    "class_weight": "balanced"
+  },
+  "threshold": 0.31,
+  "threshold_rule": "highest out-of-fold precision with out-of-fold recall >= 0.98 (training set, 5 x 5-fold cross_val_predict averaged)",
+  "default_threshold": 0.5,
+  "uncertain_band": [
+    0.15,
+    0.7
+  ],
+  "uncertain_band_rule": "P(malignant) in [low, high): 14% of training cases but 87% of the out-of-fold errors; show an 'uncertain, needs further review' message",
+  "positive_class": 1,
+  "class_names": {
+    "0": "benign",
+    "1": "malignant"
+  },
+  "features": [
+    "radius_mean",
+    "texture_mean",
+    "perimeter_mean",
+    "area_mean",
+    "smoothness_mean",
+    "compactness_mean",
+    "concavity_mean",
+    "concave_points_mean",
+    "symmetry_mean",
+    "fractal_dimension_mean",
+    "radius_se",
+    "texture_se",
+    "perimeter_se",
+    "area_se",
+    "smoothness_se",
+    "compactness_se",
+    "concavity_se",
+    "concave_points_se",
+    "symmetry_se",
+    "fractal_dimension_se",
+    "radius_worst",
+    "texture_worst",
+    "perimeter_worst",
+    "area_worst",
+    "smoothness_worst",
+    "compactness_worst",
+    "concavity_worst",
+    "concave_points_worst",
+    "symmetry_worst",
+    "fractal_dimension_worst"
+  ],
+  "n_features": 30,
+  "n_train": 455,
+  "train_malignant_share": 0.37362637362637363,
+  "selection_metric": "F2 (beta=2), ties broken by ROC-AUC",
+  "cv_scheme": "RepeatedStratifiedKFold(n_splits=5, n_repeats=5, random_state=42) on the training set",
+  "cv_metrics": {
+    "recall": {
+      "mean": 0.9682352941176471,
+      "sd": 0.021883617926750917
+    },
+    "precision": {
+      "mean": 0.9569957282581122,
+      "sd": 0.03399602510476649
+    },
+    "f1": {
+      "mean": 0.9622001237171364,
+      "sd": 0.02151135238838608
+    },
+    "f2": {
+      "mean": 0.9657177883467608,
+      "sd": 0.01954930942970182
+    },
+    "roc_auc": {
+      "mean": 0.9924045407636739,
+      "sd": 0.006971132876325951
+    },
+    "pr_auc": {
+      "mean": 0.9908603314302934,
+      "sd": 0.0066209275606340864
+    },
+    "accuracy": {
+      "mean": 0.9714285714285715,
+      "sd": 0.016446845656149196
+    }
+  },
+  "oof_metrics_at_threshold": {
+    "0.5": {
+      "threshold": 0.5,
+      "recall": 0.9705882352941176,
+      "precision": 0.9593023255813954,
+      "f1": 0.9649122807017544,
+      "f2": 0.9683098591549296,
+      "false_neg": 5,
+      "false_pos": 7
+    },
+    "tuned": {
+      "threshold": 0.31,
+      "recall": 0.9823529411764705,
+      "precision": 0.8564102564102564,
+      "f1": 0.915068493150685,
+      "f2": 0.9542857142857143,
+      "false_neg": 3,
+      "false_pos": 28
+    }
+  },
+  "test_metrics": {
+    "threshold_0.5": {
+      "threshold": 0.5,
+      "tn": 71,
+      "fp": 1,
+      "fn": 1,
+      "tp": 41,
+      "accuracy": 0.9824561403508771,
+      "precision": 0.9761904761904762,
+      "recall": 0.9761904761904762,
+      "specificity": 0.9861111111111112,
+      "f1": 0.9761904761904762,
+      "f2": 0.9761904761904762,
+      "roc_auc": 0.9973544973544973,
+      "pr_auc": 0.9958761960068581
+    },
+    "threshold_tuned": {
+      "threshold": 0.31,
+      "tn": 67,
+      "fp": 5,
+      "fn": 1,
+      "tp": 41,
+      "accuracy": 0.9473684210526315,
+      "precision": 0.8913043478260869,
+      "recall": 0.9761904761904762,
+      "specificity": 0.9305555555555556,
+      "f1": 0.9318181818181818,
+      "f2": 0.9579439252336449,
+      "roc_auc": 0.9973544973544973,
+      "pr_auc": 0.9958761960068581
+    }
+  },
+  "versions": {
+    "python": "3.14.7",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0"
+  },
+  "trained_utc": "2026-12-08 10:10",
+  "trained_by": "Task 3 (Yug Sahani), notebooks/03_modeling.ipynb",
+  "file": "models/final_model.joblib",
+  "disclaimer": "Educational machine-learning exercise only. Not a clinical diagnostic tool."
+}
