@@ -1,0 +1,12 @@
+{
+  "source": "UCI Machine Learning Repository",
+  "url": "https://archive.ics.uci.edu/ml/machine-learning-databases/breast-cancer-wisconsin/wdbc.data",
+  "dataset_page": "https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic",
+  "doi": "10.24432/C5DW2B",
+  "license": "CC BY 4.0",
+  "accessed_utc": "2026-12-08 05:47",
+  "file": "data\\raw\\wdbc.csv",
+  "rows": 569,
+  "columns": 32,
+  "sha256": "8b57a0c7f3b9786d3c22ff28b5f065c038f25007c05194839182c563f5f6b136"
+}
