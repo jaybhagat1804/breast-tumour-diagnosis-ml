@@ -6,7 +6,10 @@ Classifies breast masses as **benign** or **malignant** from 30 numeric measurem
 
 > ⚠️ **Educational machine-learning exercise only. This is not a clinical diagnostic tool and must not be used for medical decisions.**
 
-**Team:** Jay Bhagat · Ronak Soni · Yug Sahani · Swapnil Ganguly
+**Team Amigos:** Jay Bhagat · Ronak Soni · Yug Sahani · Swapnil Ganguly
+
+📄 **Final report (PDF, 10 pages):** [`reports/final_report/Breast_Tumour_Diagnosis_Report.pdf`](reports/final_report/Breast_Tumour_Diagnosis_Report.pdf)
+
 Who does what, and in which order: see [`TEAM_PLAN.md`](TEAM_PLAN.md).
 
 ## Progress
@@ -17,7 +20,7 @@ Who does what, and in which order: see [`TEAM_PLAN.md`](TEAM_PLAN.md).
 | 2. Preprocessing, feature engineering, PCA / clustering | Ronak Soni | ✅ done |
 | 3. Models, tuning, evaluation | Yug Sahani | ✅ done |
 | 4. Streamlit app, packaging | Swapnil Ganguly | ✅ done |
-| 5. Report | Everyone | ⏳ next |
+| 5. Report | Everyone | ✅ done |
 
 ## Repository structure
 
@@ -38,6 +41,7 @@ breast-tumour-diagnosis-ml/
 │   ├── 02_preprocessing.ipynb preprocessing, feature selection, PCA/SVD, K-Means/GMM (Task 2)
 │   └── 03_modeling.ipynb     model comparison, tuning, threshold, test evaluation (Task 3)
 ├── reports/
+│   ├── final_report/         final report PDF + LaTeX source (Overleaf)
 │   ├── figures/              all figures used in the report
 │   ├── *_comparison.csv      cross-validation result tables
 │   └── *_summary.md          per-task summaries for the report
@@ -118,6 +122,7 @@ The app reads the model, metadata, data and figures from this repository, so it 
 ## Results in one place
 
 Each task wrote a one-page summary for the report: [`eda_summary.md`](reports/eda_summary.md), [`preprocessing_summary.md`](reports/preprocessing_summary.md), [`modeling_summary.md`](reports/modeling_summary.md), [`app_summary.md`](reports/app_summary.md).
+The final report brings them together: [`reports/final_report/`](reports/final_report/).
 
 ## Dataset citation
 

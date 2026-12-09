@@ -1,0 +1,358 @@
+
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\IfFileExists{newtxtext.sty}{\usepackage{newtxtext,newtxmath}}{\usepackage{mathptmx}}  % Times New Roman
+\renewcommand{\ttdefault}{lmtt}  % scalable Latin Modern typewriter for code names
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}\onehalfspacing                                               % 1.5 line spacing
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\fontsize{14}{17}\selectfont\bfseries}{\thesection}{0.8em}{}
+\titlespacing*{\section}{0pt}{10pt plus 3pt minus 2pt}{3pt plus 1pt}
+\usepackage{amsmath,graphicx,booktabs,tabularx,array,float,xcolor,microtype,makecell}
+\usepackage{placeins}  % \FloatBarrier where float order matters
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.7}\renewcommand{\textfraction}{0.1}\renewcommand{\floatpagefraction}{0.85}
+\setlength{\emergencystretch}{3em}
+\usepackage[font=small,labelfont=bf,skip=4pt,belowskip=0pt]{caption}
+\usepackage{enumitem}\setlist{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.4em}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\newcommand{\teamname}{Amigos}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.12}
+\hypersetup{pdftitle={Breast Tumour Diagnosis Classification},pdfauthor={Jay Hitesh Bhagat, Soni Ronak Bhavin Kumar, Swapnil Ganguly, Yug Sahni}}
+
+\begin{document}
+
+%================================================================ FRONT PAGE
+\begin{titlepage}
+\centering
+\IfFileExists{figures/iiitb_logo.png}{\includegraphics[width=0.36\textwidth]{figures/iiitb_logo.png}}
+{\fbox{\parbox[c][3.2cm][c]{5.5cm}{\centering IIITB logo}}}\par
+\vspace{1.2cm}
+{\large AIT511 Machine Learning\par}
+{\large Course Project II \textperiodcentered\ Problem 3.4\par}
+\vspace{1.6cm}
+{\fontsize{22}{27}\selectfont\bfseries Breast Tumour Diagnosis\\[2pt] Classification\par}
+\vspace{0.5cm}
+{\large Distinguishing benign from malignant breast masses with recall-focused machine learning\par}
+\vspace{1.4cm}
+{\fontsize{14}{17}\selectfont\bfseries Team: \teamname\par}
+\vspace{0.7cm}
+\begin{tabular}{l l}
+\toprule
+\textbf{Name} & \textbf{Roll number} \\
+\midrule
+Jay Hitesh Bhagat & MT2026039 \\
+Soni Ronak Bhavin Kumar & MT2026098 \\
+Swapnil Ganguly & MT2026104 \\
+Yug Sahni & MT2026118 \\
+\bottomrule
+\end{tabular}
+\vfill
+{\small Repository: \url{https://github.com/jaybhagat1804/breast-tumour-diagnosis-ml}\par}
+\vspace{0.2cm}
+{\small 9 December 2026\par}
+\vspace{0.4cm}
+{\footnotesize\itshape Educational machine-learning exercise only. The model and application are not a clinical diagnostic tool.\par}
+\end{titlepage}
+
+%================================================================ CONTENTS, LISTS
+\pagenumbering{roman}
+\begingroup
+\setstretch{1.2}
+\tableofcontents
+\listoffigures
+\listoftables
+\endgroup
+\clearpage
+\pagenumbering{arabic}
+
+%================================================================ ABSTRACT
+\begin{abstract}
+\addcontentsline{toc}{section}{Abstract}
+\noindent We classify breast masses as benign or malignant from 30 nuclear measurements of fine-needle aspirate (FNA) images
+in the Wisconsin Diagnostic Breast Cancer dataset (569 samples). A missed cancer costs far more than a false alarm, so recall on
+the malignant class is the primary metric, models are selected by the F2 score, and the decision threshold is tuned towards
+recall. After exploratory analysis, cross-validated preprocessing choices, PCA and clustering, twelve tuned candidates were
+compared with $5\times5$ repeated stratified cross-validation. We selected an L1-regularised logistic regression on
+Yeo-Johnson-transformed features. It ties for the best F2, has the highest cross-validated recall (0.968) and uses 11 of 30
+features. On the untouched 114-case test set it catches 41 of 42 cancers (recall 0.976, ROC-AUC 0.997), and all six errors
+fall in an ``uncertain'' band that our Streamlit app flags for review.
+\end{abstract}
+
+%================================================================ 1
+\section{Problem Statement and Motivation}
+Given the 30 measurements computed from a digitised FNA image of a breast mass, the task is to predict whether the mass is
+\textbf{malignant (1)} or \textbf{benign (0)}: a supervised binary classification problem. Nuclear size, shape and texture can be
+measured automatically from the image, so a model that ranks cases by risk could help prioritise expert review. The two errors
+are not equally costly. A \textbf{false negative} (cancer predicted benign) may delay treatment, whereas a \textbf{false positive}
+leads to extra tests. We therefore treat \textbf{recall on the malignant class as the primary metric}, always reported with
+precision, specificity, ROC-AUC and PR-AUC so that a model cannot ``win'' by calling everything malignant; models are selected by
+\textbf{F2}, which weights recall twice as much as precision.
+
+%================================================================ 2
+\section{Dataset}
+\textbf{Source.} Breast Cancer Wisconsin (Diagnostic), UCI Machine Learning Repository~\cite{uci}, based on the nuclear feature
+extraction of Street et al.~\cite{street} (DOI 10.24432/C5DW2B, licence CC BY 4.0). It was downloaded from UCI by
+\texttt{src/data.py} on 8 December 2026; the URL, date and SHA-256 hash are logged.
+\textbf{Description.} 569 samples (357 benign, 62.7\%; 212 malignant, 37.3\%), each with an ID, the diagnosis and 30 continuous,
+non-negative features: ten nucleus measurements (radius, texture, perimeter, area, smoothness, compactness, concavity, concave
+points, symmetry, fractal dimension), each given as the \emph{mean}, \emph{standard error} and \emph{worst} (mean of the three
+largest) value over the nuclei in the image. There are no missing values and no categorical features.
+\textbf{Target.} \texttt{target} $=1$ if the diagnosis is ``M''. The ID is never used as a feature.
+\textbf{Why WDBC.} Of the three breast-tumour datasets in the brief, it has the richest, fully numeric feature set. The original
+Wisconsin data has 9 coarse ordinal scores with missing values, and the Mammographic Mass data has 5 predictors, one of which is
+the radiologist's own BI-RADS assessment.
+\textbf{Split.} A stratified 80/20 split with seed 42 gives a \textbf{training set of 455} cases (170 malignant) and a
+\textbf{test set of 114} cases (42 malignant). The split is frozen; every modelling decision uses the training set only, and the
+test set was used once, for the final evaluation.
+
+%================================================================ 3
+\section{Exploratory Data Analysis}
+\begin{figure}[!htb]
+\centering\includegraphics[width=\textwidth]{figures/02_mean_feature_distributions.png}
+\caption[Distributions of the ten \emph{mean} features by diagnosis]{The ten \emph{mean} features by diagnosis (training set). Size and concavity separate the classes; smoothness,
+symmetry and fractal dimension overlap.}
+\label{fig:eda}
+\end{figure}
+All distribution and correlation analysis uses the 455 training cases (\texttt{notebooks/01\_\allowbreak{}eda.ipynb}); Figure~\ref{fig:eda} shows
+part of it. The main observations are:
+\begin{itemize}
+\item \textbf{Clean but differently scaled data:} no missing values or duplicates. The 13 exact zeros in the concavity features are
+real (all benign). \texttt{area\_\allowbreak{}worst} reaches 4,254 while \texttt{fractal\_\allowbreak{}dimension\_\allowbreak{}se} stays below 0.03, so distance- and
+penalty-based models need scaled inputs.
+\item \textbf{Mild imbalance:} 62.6\% benign. Always predicting ``benign'' already gives 62.6\% accuracy, so accuracy is not a
+useful selection metric; we use stratified splits and recall-focused metrics instead of resampling.
+\item \textbf{Skew and outliers:} 23 of 30 features have $|\text{skew}|>1$; \texttt{log1p} leaves 15 skewed, while a Yeo-Johnson
+transform~\cite{yeo} leaves none. 30\% of rows contain an IQR outlier, and 66\% of those rows are malignant. Outliers are the
+signal (large, irregular nuclei), so they are kept.
+\item \textbf{Strong but redundant signal:} \texttt{perimeter\_\allowbreak{}worst}, \texttt{radius\_\allowbreak{}worst}, \texttt{area\_\allowbreak{}worst} and the concave-point
+features each reach a univariate ROC-AUC of 0.96--0.97, while four features sit near 0.5. 21 feature pairs have $|r|>0.9$
+(radius vs.\ perimeter $r=0.998$) and 24 features have VIF $>10$. The classes are almost linearly separable in
+\texttt{perimeter\_\allowbreak{}worst} vs.\ \texttt{concave\_\allowbreak{}points\_\allowbreak{}worst}.
+\end{itemize}
+
+%================================================================ 4
+\section{Preprocessing and Feature Engineering}
+Every option is an unfitted scikit-learn~\cite{sklearn} pipeline (\texttt{src/preprocessing.py}), refitted on the training folds of each
+cross-validation split, so no scaler, filter or PCA ever sees validation or test rows. Choices were compared on $5\times5$
+repeated stratified CV (25 paired splits). Each fold holds only $\approx$34 cancers, so one miss moves recall by 3 points.
+Table~\ref{tab:prep} summarises the decisions.
+\begin{table}[!htb]
+\centering\small\setstretch{1.0}
+\caption[Preprocessing decisions and supporting evidence]{Preprocessing decisions, each backed by cross-validation evidence on the training set.}
+\label{tab:prep}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{3.3cm}>{\raggedright}p{3.6cm}X@{}}
+\toprule
+\textbf{Issue} & \textbf{Decision} & \textbf{Evidence} \\
+\midrule
+Missing / duplicate / categorical & None needed & Data is clean; ID dropped \\
+Outliers (66\% malignant) & Kept & Removing them would bias the model towards ``benign'' \\
+Scale and skew & Yeo-Johnson power transform; none for trees & Scaling is essential (SVC recall 0.799$\rightarrow$0.948); YJ raises LDA recall 0.888$\rightarrow$0.913 (better in 16/25 folds, never worse); scalers tie for LR/SVC \\
+Redundant features & L1 selection for LDA and NB; all 30 for LR/SVC & LDA recall 0.913$\rightarrow$0.936, NB F1 $+0.016$; L1 hurts Random Forest (F1 $-0.023$) \\
+Weak features & Kept & Dropping them never helps; L1 keeps \texttt{symmetry\_\allowbreak{}se} in 20/25 folds \\
+Engineered \emph{worst/mean} ratios & Not adopted & Ratios carry signal (AUC $\approx$0.89), but F1 gains are $\leq0.008$ \\
+Class imbalance & Class weights and a tuned threshold, no SMOTE & 1.7\,:\,1 ratio is mild \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%================================================================ 5
+\section{Dimensionality Reduction and Clustering}
+\textbf{PCA / SVD.} On the transformed training features, 6 components explain 90\% of the variance, 9 explain 95\% and 14
+explain 99\%. PC1 (46.6\%) loads positively on all 30 features. It acts as an unsupervised ``size and irregularity'' axis and
+alone separates the classes with ROC-AUC 0.969 (Figure~\ref{fig:pca}). We verified that PCA equals the SVD of the centred data, to
+within $10^{-12}$. Five components give almost the same CV F1 as all 30 for logistic regression (0.959 vs.\ 0.960). Because PCA
+adds no accuracy and mixes all measurements into each component, it is used for understanding and as one tested variant, but not
+in the final pipeline.
+\begin{figure}[!htb]
+\centering\includegraphics[width=0.92\textwidth]{figures/11_pca_scatter_and_loadings.png}
+\caption[PCA: training samples and loadings of PC1 and PC2]{Training samples in the first two principal components (left) and the loadings of PC1 and PC2.}
+\label{fig:pca}
+\end{figure}
+
+\noindent\textbf{K-Means and GMM.} K-Means has its best silhouette at $k=2$, and with $k=2$ it matches the diagnosis on 92.5\% of
+samples (adjusted Rand index 0.72) without seeing labels. A full-covariance GMM on all 30 features needs 495 parameters per
+component for 455 samples, so BIC selects only one component (the curse of dimensionality). On the 9 PCA components, BIC
+selects \textbf{exactly two}, which match the diagnosis on 95.4\% of samples (ARI 0.82). Clustering also locates the hard cases:
+on the 34 samples whose K-Means cluster disagrees with the diagnosis, a cross-validated logistic regression errs 23.5\% of the
+time, against 1.0\% elsewhere, and 6 of its 8 false negatives lie there. These benign-looking cancers motivated the recall-oriented
+threshold and the uncertainty warning.
+
+%================================================================ 6
+\section{Models and Experiments}
+\begin{table}[!tbp]
+\centering\footnotesize\setstretch{1.0}
+\setlength{\tabcolsep}{3pt}
+\caption[All models tried: best hyper-parameters and validation scores]{All models tried, with their best hyper-parameters and best validation scores: the tuned model's mean recall,
+precision, F2 ($\pm$ SD) and ROC-AUC over $5\times5$ repeated stratified CV on the training set (threshold 0.5).
+YJ = Yeo-Johnson; L1 = L1 feature selection; $\star$ = final model.}
+\label{tab:models}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{2.55cm}l>{\raggedright}p{3.0cm}cccc>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Model} & \textbf{Prep.} & \textbf{Best hyper-parameters} & \textbf{Recall} & \textbf{Prec.} & \textbf{F2 ($\pm$ SD)} & \makecell{\textbf{ROC-}\\\textbf{AUC}} & \textbf{Observation} \\
+\midrule
+SVC (RBF) + PCA & YJ+PCA & C 3, balanced, $\gamma$=0.01 & 0.966 & 0.969 & 0.966\,$\pm$\,0.023 & 0.994 & Best mean F2, but tied; PCA adds no value \\
+\textbf{Logistic Reg. L1 $\star$} & YJ & C 0.3, balanced & \textbf{0.968} & 0.957 & \textbf{0.966}\,$\pm$\,0.019 & 0.992 & Tied best F2, highest recall; 11 features \\
+SVC (RBF) & YJ & C 1, balanced, $\gamma$=0.01 & 0.962 & 0.977 & 0.965\,$\pm$\,0.022 & 0.995 & Best precision; small $\gamma$, near-linear \\
+SVC (linear) & YJ & C 0.3, balanced & 0.961 & 0.964 & 0.962\,$\pm$\,0.025 & 0.994 & Same as LR; no native probabilities \\
+Gradient Boosting & none & subsample 0.8, 800 trees, depth 1, lr 0.3 & 0.958 & 0.972 & 0.960\,$\pm$\,0.023 & 0.994 & Depth-1 stumps; $\approx$3$\times$ fit time \\
+Logistic Reg. L2 & YJ & C 3, balanced & 0.959 & 0.965 & 0.960\,$\pm$\,0.020 & 0.995 & Highest ROC-AUC; uses all 30 features \\
+Logistic Reg. L2 + PCA & YJ+PCA & C 0.3, balanced & 0.959 & 0.956 & 0.958\,$\pm$\,0.026 & 0.994 & No gain from PCA \\
+Random Forest & none & 400 trees, min leaf 2, max feat.\ sqrt, depth none, balanced & 0.947 & 0.938 & 0.945\,$\pm$\,0.032 & 0.990 & Below top group (worse in 19/25 splits) \\
+LDA (shrinkage) & YJ+L1 & shrinkage 0.3 & 0.933 & 0.991 & 0.944\,$\pm$\,0.030 & 0.993 & Highest precision, low recall \\
+Gaussian NB & YJ+L1 & smoothing 1e-12 & 0.928 & 0.949 & 0.932\,$\pm$\,0.031 & 0.987 & Hurt by correlated features \\
+Decision Tree & none & balanced, gini, depth 4, min leaf 10 & 0.918 & 0.890 & 0.911\,$\pm$\,0.043 & 0.965 & Weakest real model, most variable \\
+Gaussian NB + PCA & YJ+PCA & smoothing 0.1 & 0.896 & 0.944 & 0.905\,$\pm$\,0.044 & 0.985 & PCA hurts Naive Bayes \\
+Dummy (majority) & none & majority class & 0.000 & 0.000 & 0.000\,$\pm$\,0.000 & 0.500 & Accuracy 0.626, recall 0: baseline \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Each candidate is a pipeline (preprocessing $\rightarrow$ classifier) tuned with \texttt{GridSearchCV}, or with
+\texttt{RandomizedSearchCV} (40 draws) for the two ensembles, on stratified 5-fold CV of the training set. The search refits on the
+highest mean F2, breaking ties by ROC-AUC. All 417 configurations and their scores are in \texttt{reports/hyperparameter\_\allowbreak{}search.csv},
+and the search spaces are in \texttt{src/models.py}. The best search scores (F2 0.908--0.975) are slightly optimistic, so each
+tuned model was re-scored on the same 25 repeated-CV splits; these are the validation scores in Table~\ref{tab:models}.
+
+
+\noindent\textbf{Findings.} Seven models are \textbf{statistically tied} at the top (F2 0.958--0.966; paired differences
+$<0.01$ against a fold-to-fold SD of $\approx$0.02). A linear boundary is enough: the tuned RBF SVC chose a small $\gamma$
+and gradient boosting chose depth-1 stumps. Tuning raised F2 by 0.008--0.030 for every model. Every model with a class-weight
+option chose \texttt{balanced}; removing it from the tuned L1 logistic regression drops recall from 0.968 to 0.949. LDA and Naive
+Bayes are limited by their distributional assumptions, the single tree is the least stable, and PCA never helped.
+
+%================================================================ 7
+\section{Evaluation and Discussion}
+\textbf{Metrics.} Recall is primary; precision and specificity measure the cost in false alarms; F2 is the selection metric;
+ROC-AUC and PR-AUC assess threshold-free ranking. Accuracy is reported but never used for decisions (the dummy reaches 62.6\%).
+
+\noindent\textbf{Decision threshold.} Using out-of-fold probabilities on the training set, we fixed the rule
+\emph{highest precision with recall $\geq0.98$} in advance, which gives a threshold of \textbf{0.31} (Figure~\ref{fig:thr}).
+Out of fold, this catches 167 of 170 cancers instead of 165, at the cost of 28 false alarms instead of 7: a deliberate screening
+trade-off. The same analysis defines an \textbf{uncertain band}, $0.15\leq P<0.70$, which holds about 14\% of training cases but
+87\% of the errors.
+\begin{figure}[!htb]
+\centering\includegraphics[width=0.94\textwidth]{figures/14_threshold_selection.png}
+\caption[Decision-threshold selection on out-of-fold predictions]{Left: out-of-fold recall, precision and F2 against the threshold. Right: out-of-fold probabilities by true class.}
+\label{fig:thr}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small\setstretch{1.0}
+\caption[Final model on the held-out test set]{Final model on the 114-case test set (42 malignant), evaluated once after all choices were fixed.}
+\label{tab:test}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Metric} & \textbf{Threshold 0.31 (final)} & \textbf{Threshold 0.50} \\
+\midrule
+TN / FP / FN / TP & 67 / 5 / 1 / 41 & 71 / 1 / 1 / 41 \\
+\textbf{Recall} (95\% Wilson CI) & \textbf{0.976} (0.877--0.996) & 0.976 (0.877--0.996) \\
+Precision / Specificity & 0.891 / 0.931 & 0.976 / 0.986 \\
+Accuracy / F1 / F2 & 0.947 / 0.932 / 0.958 & 0.982 / 0.976 / 0.976 \\
+ROC-AUC / PR-AUC & 0.997 / 0.996 & 0.997 / 0.996 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Test results} (Table~\ref{tab:test}, Figure~\ref{fig:curves}). Test performance agrees with cross-validation (CV
+recall $0.968\pm0.022$), so there is no sign of overfitting. On this test set the lower threshold gained no recall: the single missed
+cancer has $P=0.28$, below both thresholds. We did not lower the threshold further, because that would tune it on the test set.
+With 42 cancers the recall interval is wide (0.877--0.996), so the 25-split CV estimate is the more stable figure.
+\begin{figure}[!htb]
+\centering\includegraphics[width=\textwidth]{figures/16_test_curves.png}
+\caption[Test-set ROC and precision-recall curves]{Test-set ROC curve, precision-recall curve and probabilities by true class (circles mark errors).}
+\label{fig:curves}
+\end{figure}
+
+\noindent\textbf{Error analysis and interpretation.} The missed cancer is small and regular: its worst area, radius and perimeter
+lie at the 12th--14th percentile of training cancers, and K-Means places it in the benign cluster. The false alarms are mostly
+small benign masses with coarse texture. \textbf{All six test errors fall inside the uncertain band}, so the app flags every one of
+them. The model keeps 11 features, roughly one per measurement family. The largest coefficients are \texttt{area\_\allowbreak{}worst} ($+1.63$),
+\texttt{concave\_\allowbreak{}points\_\allowbreak{}mean} ($+1.52$), \texttt{area\_\allowbreak{}se} ($+1.43$) and \texttt{texture\_\allowbreak{}worst} ($+1.00$). Correlated ``twins'' such as
+\texttt{radius\_\allowbreak{}worst} get zero weight because \texttt{area\_\allowbreak{}worst} carries the same information.
+
+%================================================================ 8
+\FloatBarrier
+\section{Final Model Selection}
+The final model is a Yeo-Johnson \texttt{PowerTransformer} followed by \texttt{LogisticRegression} with \texttt{l1\_\allowbreak{}ratio=1},
+\texttt{C=0.3} and \texttt{class\_\allowbreak{}weight="balanced"}, a decision threshold of 0.31 and an uncertain band of $[0.15, 0.70)$. It is saved as a full pipeline
+(\texttt{models/final\_\allowbreak{}model.joblib}) with its metadata. Among the seven tied models it was chosen, before the test set was opened,
+because it:
+\begin{enumerate}
+\item is tied for the best F2 (only 0.0006 below the top model) and has the \textbf{highest CV recall of all models (0.968)};
+\item is the \textbf{simplest and most interpretable}: a linear model on 11 features whose predictions decompose into per-feature contributions;
+\item outputs probabilities directly, which the threshold and the uncertain band need (the SVC would need extra calibration);
+\item is stable across splits (recall SD 0.022), fast and tiny.
+\end{enumerate}
+The cost is about 2 points of precision against the RBF SVC (0.957 vs.\ 0.977), which we accept given the clinical asymmetry.
+
+%================================================================ 9
+\section{Streamlit Application}
+The app (\texttt{app/}, run with \texttt{python -m streamlit run app/app.py}) loads the saved pipeline and its metadata, so the
+threshold and band are never hard-coded.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.47\textwidth]{figures/app_predict_case16.png}\hfill
+\includegraphics[width=0.40\textwidth]{figures/app_batch_testset.png}
+\caption[Streamlit app: single prediction and batch results on the test set]{Left: the missed test cancer is predicted benign (P = 27.9\%) but flagged as uncertain. Right: batch prediction on
+the test set, with recall 41/42 and all six errors in the uncertain band.}
+\label{fig:app}
+\end{figure}
+It has five pages:
+\begin{itemize}
+\item \textbf{Overview:} problem, key results and limitations.
+\item \textbf{Predict one case:} 30 inputs, or any test case loaded with one click. The page shows the class at the tuned threshold,
+the probability on a bar marking the threshold and the uncertain band, an ``uncertain, needs further review'' warning, a warning for
+values outside the training range, and a per-feature explanation (coefficient $\times$ transformed value).
+\item \textbf{Batch prediction:} CSV upload with input checks, predictions, scoring when labels are present, and download.
+\item \textbf{Model insights} and \textbf{Data explorer:} the comparison table, test results, and per-feature views of the training data.
+\end{itemize}
+Inside the app, the test set reproduces the results above exactly (Figure~\ref{fig:app}). A clean clone installed from the pinned
+\texttt{requirements.txt} (Python 3.12--3.14) runs without errors.
+
+%================================================================ 10
+\FloatBarrier
+\section{Limitations, Ethical Considerations and Improvements}
+\textbf{Limitations.} The data has 569 samples from one institution, collected in the early 1990s with a specific imaging pipeline,
+so performance elsewhere is unknown. Its 37\% malignancy rate is not a real population prevalence, so probabilities and precision do
+not transfer. Only 42 cancers were in the test set, and calibration was not separately assessed. Benign-looking cancers remain the
+main failure mode. \textbf{Ethics.} The project is educational and \emph{not a diagnostic tool}. A real clinical aid would need
+prospective validation, regulatory approval and clinician oversight. The recall-first design and the ``needs review'' message
+counter automation bias, and every prediction is explained. The data has no demographic fields, so fairness across patient groups
+cannot be checked. The data is public and de-identified, and the app stores nothing. \textbf{Improvements.} External validation,
+nested cross-validation, probability calibration, a cost-sensitive threshold set with clinical input, bootstrap confidence intervals,
+and conformal prediction for the uncertain band.
+
+%================================================================ 11
+\section{Team Contributions and Reproducibility}
+\begin{table}[H]
+\centering\small\setstretch{1.0}
+\caption[Team members and their contributions]{Team members and their contributions.}
+\label{tab:team}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Member} & \textbf{Contribution} \\
+\midrule
+Jay Hitesh Bhagat & Repository and data pipeline, frozen split, problem formulation, EDA (\texttt{notebooks/01\_\allowbreak{}eda.ipynb}) \\
+Soni Ronak Bhavin Kumar & Preprocessing pipelines, feature selection and engineering, PCA/SVD, K-Means/GMM (\texttt{02\_\allowbreak{}preprocessing}) \\
+Swapnil Ganguly & Streamlit application, pinned requirements, README, reproducibility tests (\texttt{app/}) \\
+Yug Sahni & Model experiments, tuning, threshold, test evaluation, saved model (\texttt{03\_\allowbreak{}modeling}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-4pt}
+\noindent To reproduce: clone the repository, create a Python 3.12--3.14 environment, run
+\texttt{python -m pip install -r requirements.txt}, run the notebooks in order, then start the app. All randomness uses seed 42.
+
+{\small\setstretch{1.0}
+\begin{thebibliography}{9}\addcontentsline{toc}{section}{References}\setlength{\itemsep}{1pt}
+\bibitem{uci} W.~Wolberg, O.~Mangasarian, N.~Street, W.~Street. \emph{Breast Cancer Wisconsin (Diagnostic)} [Dataset]. UCI Machine Learning Repository, 1995. \url{https://doi.org/10.24432/C5DW2B}
+\bibitem{street} W.~N.~Street, W.~H.~Wolberg, O.~L.~Mangasarian. Nuclear feature extraction for breast tumor diagnosis. \emph{Proc.\ IS\&T/SPIE Electronic Imaging}, vol.~1905, pp.~861--870, 1993.
+\bibitem{sklearn} F.~Pedregosa et al. Scikit-learn: Machine learning in Python. \emph{JMLR}, 12:2825--2830, 2011.
+\bibitem{yeo} I.-K.~Yeo, R.~A.~Johnson. A new family of power transformations to improve normality or symmetry. \emph{Biometrika}, 87(4):954--959, 2000.
+\end{thebibliography}}
+
+\end{document}
